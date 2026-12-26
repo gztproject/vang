@@ -213,6 +213,13 @@ wanting the logic outside Klipper's process, a KlipperScreen panel, and the
 staged routine, which together would have meant restructuring rather than
 extending it.
 
+## Names
+
+The project is called Vang, in keeping with Klipper's sailing vocabulary.
+The pieces it installs keep plain names so that they explain themselves on
+a printer: the `belt-tuner` service, `belt_tuner.conf`, and "Belt Tuner" in
+the KlipperScreen menu and the Mainsail sidebar.
+
 ## Not done yet
 
 - Any run on a real printer ([testing.md](testing.md)).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Belt Tuner for Klipper: installer.
+# Vang, a belt tuner for Klipper: installer.
 #
 # Run it as the user that runs Klipper (not with sudo); it asks for sudo
 # itself for the one thing that needs it, the system service.  It is safe
@@ -201,7 +201,7 @@ if [ "$DRY" -eq 1 ]; then
 fi
 if [ "$DO_SERVICE" -eq 1 ]; then
     if VERSION="$(helper wait --port "$PORT" --timeout 20)"; then
-        say "Belt Tuner $VERSION is running."
+        say "Vang $VERSION is running."
     else
         warn "the service did not answer on port $PORT. Look at:  sudo journalctl -u $SERVICE -n 40"
     fi

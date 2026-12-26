@@ -2,7 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
-First version. Tested by simulation only; not yet run on a printer.
+First version, named Vang after the line that holds a sailing boat's boom
+down. Tested by simulation only; not yet run on a printer.
 
 - Background service that reads the printer's accelerometer through
   Klipper's API socket during a listening session and reports belt pluck

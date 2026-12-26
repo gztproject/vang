@@ -44,7 +44,7 @@ NAVI_ICON = ("M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13"
              "M15,9H17V7H21V5H17V3H15V9Z")
 
 UNIT = """[Unit]
-Description=Belt Tuner for Klipper (live belt readings from the accelerometer)
+Description=Vang belt tuner for Klipper (live belt readings from the accelerometer)
 After=network.target
 
 [Service]

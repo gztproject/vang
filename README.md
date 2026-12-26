@@ -1,10 +1,13 @@
-# Belt Tuner for Klipper
+# Vang
 
 A live belt-tension tuner for Klipper printers, built for CoreXY machines
 such as the Voron 2.4. You pluck a belt like a guitar string and read its
 frequency on the printer's touchscreen or in a browser. It listens through
 the accelerometer the printer already has for input shaping, so there is no
 phone app and no microphone to hold against the belt.
+
+On a sailing boat the vang is the line that pulls the boom down and keeps
+the sail in tension. This one looks after belts.
 
 ![The tuner in a browser](docs/images/web-tuner.png)
 
@@ -59,7 +62,11 @@ you tell it which belt you are working on.
 On the printer's computer, as the user that runs Klipper:
 
 ```bash
-cd ~/klipper-belt-tuner
+git clone https://github.com/gztproject/vang.git ~/vang
+```
+
+```bash
+cd ~/vang
 ```
 
 ```bash
@@ -71,7 +78,8 @@ Mainsail's sidebar, or `http://<your-printer>:7136/` in any browser.
 [docs/installation.md](docs/installation.md) has the details, the options
 and how to remove it again.
 
-To look at it first without a printer:
+To look at it first without a printer, in a clone on any computer with
+Python and NumPy:
 
 ```bash
 python3 -m belt_tuner demo --auto-pluck 3
@@ -116,4 +124,5 @@ Target frequencies and the measuring method come from the
 
 ## Licence
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+Copyright (C) 2026 the Vang contributors. Licensed under the GNU General
+Public License, version 3 or later. See [LICENSE](LICENSE).

@@ -16,24 +16,19 @@ entry shows up (it is left alone if a print is running).
 ## Get the code onto the printer
 
 The folder has to live on the printer's computer, by convention at
-`~/klipper-belt-tuner`.
-
-From a git repository the printer can reach:
+`~/vang`:
 
 ```bash
-git clone <address-of-your-repository> ~/klipper-belt-tuner
+git clone https://github.com/gztproject/vang.git ~/vang
 ```
 
-Or copy the folder from your computer:
-
-```bash
-scp -r klipper-belt-tuner pi@your-printer.local:~/
-```
+A printer without internet access works too: copy the folder over from
+another computer, for example with `scp -r vang pi@your-printer.local:~/`.
 
 ## Install
 
 ```bash
-cd ~/klipper-belt-tuner
+cd ~/vang
 ```
 
 ```bash
@@ -129,7 +124,7 @@ let it move the printer.
 A command-line check is also available:
 
 ```bash
-cd ~/klipper-belt-tuner && ~/belt-tuner-env/bin/python -m belt_tuner check --stream 3
+cd ~/vang && ~/belt-tuner-env/bin/python -m belt_tuner check --stream 3
 ```
 
 It connects to Klipper, reports which accelerometer it would use, and reads
@@ -145,8 +140,9 @@ KlipperScreen restarts.
 
 ## Updating
 
-Replace the folder's contents with the new version (`git pull` if it is a
-clone), then:
+```bash
+cd ~/vang && git pull
+```
 
 ```bash
 ./scripts/install.sh
@@ -154,13 +150,14 @@ clone), then:
 
 Your settings and saved readings are kept.
 
-Once the project lives in a repository the printer can reach, Moonraker can
-do the updating for you. See `config/moonraker_update_manager.conf`.
+Moonraker can do the updating for you, so that Vang shows up on Mainsail's
+update page. That needs a few lines in `moonraker.conf`, which the installer
+leaves alone: see `config/moonraker_update_manager.conf`.
 
 ## Uninstalling
 
 ```bash
-~/klipper-belt-tuner/scripts/uninstall.sh
+~/vang/scripts/uninstall.sh
 ```
 
 This stops and removes the service, the KlipperScreen panel link and menu
@@ -168,13 +165,13 @@ entry, the Moonraker line, the Mainsail link, and `~/belt-tuner-env`. Your
 settings, saved readings and logs stay. To remove those too:
 
 ```bash
-~/klipper-belt-tuner/scripts/uninstall.sh --purge
+~/vang/scripts/uninstall.sh --purge
 ```
 
 Then delete the folder itself if you no longer want it:
 
 ```bash
-rm -rf ~/klipper-belt-tuner
+rm -rf ~/vang
 ```
 
 `--dry-run` works here as well.

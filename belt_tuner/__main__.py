@@ -271,7 +271,7 @@ def cmd_replay(args) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        prog="belt-tuner", description="Live accelerometer belt tuner for Klipper")
+        prog="belt-tuner", description="Vang: live accelerometer belt tuner for Klipper")
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="command", required=True)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Belt Tuner for Klipper: uninstaller.  Undoes what scripts/install.sh did.
+# Vang, a belt tuner for Klipper: uninstaller.  Undoes what scripts/install.sh did.
 #
 # Your settings (belt_tuner.conf) and saved readings are kept unless you
 # pass --purge.  The project folder itself is yours to delete afterwards.

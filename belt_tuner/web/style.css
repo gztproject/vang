@@ -45,7 +45,8 @@ body {
 }
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
-h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; }
+h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
+h1 span { font-weight: 400; color: var(--muted); }
 h2 { font-size: 1.2rem; font-weight: 600; }
 h3 { font-size: 1rem; font-weight: 600; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden;

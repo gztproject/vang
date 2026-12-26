@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "klipper-belt-tuner"
+name = "klipper-vang"
 description = "Live belt tension tuner for Klipper printers that listens through the toolhead accelerometer"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }

@@ -145,11 +145,11 @@ class Navi(unittest.TestCase):
 
 class Unit(unittest.TestCase):
     def test_contents(self):
-        unit = sh.render_unit("pi", "/home/pi/klipper-belt-tuner",
+        unit = sh.render_unit("pi", "/home/pi/vang",
                               "/home/pi/belt-tuner-env/bin/python",
                               "/home/pi/printer_data")
         self.assertIn("User=pi\n", unit)
-        self.assertIn("WorkingDirectory=/home/pi/klipper-belt-tuner\n", unit)
+        self.assertIn("WorkingDirectory=/home/pi/vang\n", unit)
         self.assertIn("ExecStart=/home/pi/belt-tuner-env/bin/python -m belt_tuner "
                       "serve --data-path /home/pi/printer_data\n", unit)
         self.assertNotIn("root", unit)

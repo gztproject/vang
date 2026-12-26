@@ -101,8 +101,7 @@ Have the printer idle, cold, with nothing on the bed.
 **A. Install, listen only**
 
 1. `./scripts/install.sh --dry-run`, read it, then `./scripts/install.sh`.
-   *Expect:* it ends with "Belt Tuner 0.1.0 is running" and the page
-   address.
+   *Expect:* it ends with "Vang 0.1.0 is running" and the page address.
 2. Open the web page. *Expect:* "Printer idle …" and the name of your
    accelerometer in the header. Nothing has moved.
 3. Check Klipper's log or console: nothing new should appear from opening
