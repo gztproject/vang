@@ -327,8 +327,10 @@ class Scripts(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_script(self, name, *args):
+    def run_script(self, name, *args, path_first=None):
         env = dict(os.environ, HOME=self.home)
+        if path_first:
+            env["PATH"] = path_first + os.pathsep + env["PATH"]
         return subprocess.run(
             ["bash", os.path.join(ROOT, "scripts", name), *args], env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -365,6 +367,68 @@ class Scripts(unittest.TestCase):
 
         r = self.run_script("uninstall.sh", "--purge")
         self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertTrue(self.identical(), r.stdout)
+
+    def test_dry_run_says_which_python_a_real_run_would_use(self):
+        # A printer as found: Klipper's environment has NumPy, ours is absent.
+        os.makedirs(os.path.join(self.home, "klippy-env", "bin"))
+        klippy = os.path.join(self.home, "klippy-env", "bin", "python")
+        os.symlink(sys.executable, klippy)
+        shutil.rmtree(self.before)
+        shutil.copytree(self.home, self.before, symlinks=True)
+        own = os.path.join(self.home, "belt-tuner-env")
+
+        # Default: a real run would first build its own environment.
+        r = self.run_script("install.sh", "--no-service", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("would create %s" % own, r.stdout)
+        self.assertIn("would use %s instead" % klippy, r.stdout)
+        self.assertIn("Would run the service with %s/bin/python" % own, r.stdout)
+        self.assertFalse(os.path.exists(own))
+
+        # Asked to use Klipper's: nothing would be created.
+        r = self.run_script("install.sh", "--no-service", "--dry-run",
+                            "--use-klippy-env")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("would create", r.stdout)
+        self.assertIn("Would run the service with %s" % klippy, r.stdout)
+
+        # ... and the real run then does exactly that.
+        r = self.run_script("install.sh", "--no-service", "--use-klippy-env",
+                            "--host", "printer.local")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("Using %s" % klippy, r.stdout)
+        self.assertFalse(os.path.exists(own))
+        r = self.run_script("uninstall.sh", "--purge")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        c = filecmp.dircmp(self.before, self.home)
+        self.assertFalse(c.left_only or c.right_only or c.diff_files, r.stdout)
+
+    def test_dry_run_lists_the_klipperscreen_restart(self):
+        # Stand-ins: KlipperScreen "is active", and sudo must never be reached.
+        fake = os.path.join(self.tmp.name, "bin")
+        os.makedirs(fake)
+        log = os.path.join(self.tmp.name, "calls.log")
+        for name, body in (
+                ("systemctl", 'echo "systemctl $*" >> "%s"\n'
+                              '[ "$1" = is-active ] && exit 0\nexit 1\n' % log),
+                ("sudo", 'echo "sudo $*" >> "%s"\nexit 1\n' % log)):
+            with open(os.path.join(fake, name), "w") as f:
+                f.write("#!/bin/sh\n" + body)
+            os.chmod(os.path.join(fake, name), 0o755)
+        common = ["--no-service", "--python", sys.executable, "--dry-run"]
+        r = self.run_script("install.sh", *common, path_first=fake)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("would run: sudo systemctl restart KlipperScreen", r.stdout)
+        r = self.run_script("install.sh", *common, "--no-restart", path_first=fake)
+        self.assertNotIn("restart KlipperScreen", r.stdout)
+        r = self.run_script("install.sh", *common, "--no-klipperscreen",
+                            path_first=fake)
+        self.assertNotIn("restart KlipperScreen", r.stdout)
+        with open(log) as f:
+            calls = f.read()
+        self.assertNotIn("sudo", calls)               # a dry run runs nothing
+        self.assertNotIn("restart", calls)
         self.assertTrue(self.identical(), r.stdout)
 
     def test_refuses_unknown_options_and_missing_folders(self):

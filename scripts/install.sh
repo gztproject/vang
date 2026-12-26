@@ -95,11 +95,14 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' \
 # ----------------------------------------------------------------------
 step "Python environment"
 CREATED_ENV=0
+WOULD_CREATE=0
 if [ -n "$PYTHON" ]; then
     has_numpy "$PYTHON" || die "$PYTHON cannot import NumPy"
 elif has_numpy "$ENV_DIR/bin/python"; then
     PYTHON="$ENV_DIR/bin/python"
-elif [ "$OWN_ENV" -eq 1 ] && [ "$DRY" -eq 0 ] && [ ! -e "$ENV_DIR" ]; then
+elif [ "$OWN_ENV" -eq 1 ] && [ ! -e "$ENV_DIR" ] && [ "$DRY" -eq 1 ]; then
+    WOULD_CREATE=1          # reported below; a dry run creates nothing
+elif [ "$OWN_ENV" -eq 1 ] && [ ! -e "$ENV_DIR" ]; then
     say "Creating $ENV_DIR and installing NumPy into it ..."
     if python3 -m venv "$ENV_DIR" >/dev/null 2>&1; then
         CREATED_ENV=1
@@ -123,15 +126,22 @@ if [ -z "$PYTHON" ]; then
         fi
     done
 fi
-if [ -z "$PYTHON" ]; then
-    if [ "$DRY" -eq 1 ]; then
-        say "   would create $ENV_DIR with NumPy (no Python with NumPy exists yet)"
-        PYTHON="$ENV_DIR/bin/python"
-    else
-        die "no Python with NumPy was found. Install it with:  sudo apt install python3-numpy   and run this script again"
+if [ "$WOULD_CREATE" -eq 1 ]; then
+    # Say what a real run tries first, not only what it would fall back to.
+    say "   would create $ENV_DIR and download NumPy into it (about 80 MB, needs internet)"
+    if [ -n "$PYTHON" ]; then
+        say "   if that cannot be done, would use $PYTHON instead"
+        say "   (to use that one straight away and download nothing: --use-klippy-env or --python PATH)"
     fi
+    PYTHON="$ENV_DIR/bin/python"
+elif [ -z "$PYTHON" ]; then
+    die "no Python with NumPy was found. Install it with:  sudo apt install python3-numpy   and run this script again"
 fi
-say "Using $PYTHON"
+if [ "$DRY" -eq 1 ]; then
+    say "Would run the service with $PYTHON"
+else
+    say "Using $PYTHON"
+fi
 
 # ----------------------------------------------------------------------
 step "Configuration"
@@ -160,10 +170,14 @@ if [ "$DO_SERVICE" -eq 1 ]; then
     step "System service (needs sudo)"
     command -v systemctl >/dev/null 2>&1 \
         || die "systemd was not found; use --no-service and start the tuner yourself"
-    UNIT_TMP="$(mktemp)"
-    trap 'rm -f "$UNIT_TMP"' EXIT
-    helper unit --user "$(id -un)" --repo "$REPO" --python "$PYTHON" \
-        --printer-data "$PRINTER_DATA" > "$UNIT_TMP"
+    if [ "$DRY" -eq 1 ]; then
+        UNIT_TMP="<generated unit file>"       # a dry run writes nothing
+    else
+        UNIT_TMP="$(mktemp)"
+        trap 'rm -f "$UNIT_TMP"' EXIT
+        helper unit --user "$(id -un)" --repo "$REPO" --python "$PYTHON" \
+            --printer-data "$PRINTER_DATA" > "$UNIT_TMP"
+    fi
     run sudo install -m 644 "$UNIT_TMP" "/etc/systemd/system/$SERVICE.service"
     run sudo systemctl daemon-reload
     run sudo systemctl enable "$SERVICE.service"
@@ -181,15 +195,23 @@ ARGS=(--printer-data "$PRINTER_DATA" --ks-dir "$KS_DIR" --repo "$REPO" --url "$U
 [ "$DRY" -eq 0 ] || ARGS+=(--dry-run)
 helper apply "${ARGS[@]}"
 
-if [ "$DO_KS" -eq 1 ] && [ "$RESTART_KS" -eq 1 ] \
-        && [ -e "$KS_DIR/panels/belt_tuner.py" ] \
+# A dry run has not made the panel link, so it goes by the folder instead:
+# it must list the restart that a real run would do.
+PANEL_THERE=0
+if [ -e "$KS_DIR/panels/belt_tuner.py" ]; then
+    PANEL_THERE=1
+elif [ "$DRY" -eq 1 ] && [ -d "$KS_DIR/panels" ]; then
+    PANEL_THERE=1
+fi
+if [ "$DO_KS" -eq 1 ] && [ "$RESTART_KS" -eq 1 ] && [ "$PANEL_THERE" -eq 1 ] \
         && command -v systemctl >/dev/null 2>&1 \
         && systemctl is-active --quiet KlipperScreen 2>/dev/null; then
     if helper printing; then
-        warn "a print is running, so KlipperScreen was left alone. Restart it afterwards to see the new menu entry."
+        warn "a print is running, so KlipperScreen is left alone. Restart it afterwards to see the new menu entry."
     else
-        say "Restarting KlipperScreen so the new menu entry shows up ..."
+        [ "$DRY" -eq 1 ] || say "Restarting KlipperScreen so the new menu entry shows up ..."
         run sudo systemctl restart KlipperScreen
+        [ "$DRY" -eq 0 ] || say "   (the touchscreen restarts so that the new menu entry shows up; skip with --no-restart)"
     fi
 fi
 
