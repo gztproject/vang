@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "klipper-belt-tuner"
+description = "Live belt tension tuner for Klipper printers that listens through the toolhead accelerometer"
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.8"
+dependencies = ["numpy>=1.20"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+belt-tuner = "belt_tuner.__main__:main"
+
+[tool.setuptools]
+packages = ["belt_tuner"]
+
+[tool.setuptools.package-data]
+belt_tuner = ["web/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "belt_tuner.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

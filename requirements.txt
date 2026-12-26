@@ -1,0 +1,2 @@
+# The service's only dependency outside the Python standard library.
+numpy>=1.20

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Belt tuner</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M12 4v13M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-high" viewBox="0 0 24 24"><path d="M12 20V7M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="top">
+  <h1>Belt tuner</h1>
+  <p class="printer" id="printer">Connecting…</p>
+  <button class="primary" id="session-btn" type="button">Start listening</button>
+</header>
+
+<p class="banner" id="banner" hidden></p>
+
+<main>
+  <section class="tuner" id="tuner" aria-labelledby="tuner-h">
+    <h2 id="tuner-h" class="visually-hidden">Tuner</h2>
+
+    <div class="pickers">
+      <div class="seg" id="belts" role="group" aria-label="Belt being plucked"></div>
+      <div class="seg" id="modes" role="group" aria-label="Search range"></div>
+    </div>
+    <p class="note">Pick the belt you are plucking. The accelerometer hears a
+      frequency, not which belt it came from.</p>
+
+    <div class="stages" id="stages" role="group" aria-label="Target for this pass"></div>
+
+    <div class="readout st-none" id="readout" aria-live="polite">
+      <p class="freq"><span id="freq">–</span><span class="unit">Hz</span></p>
+      <p class="verdict">
+        <svg class="icon" aria-hidden="true"><use id="verdict-icon" href="#i-none"/></svg>
+        <span id="verdict">No reading yet</span>
+      </p>
+      <p class="detail" id="detail">Start listening, then pluck the belt.</p>
+      <p class="hint" id="hint" hidden></p>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg id="gauge" class="gauge st-none" viewBox="0 0 1000 210" role="img"
+           aria-label="Deviation from target"></svg>
+      <p class="note" id="gauge-note"></p>
+    </div>
+
+    <dl class="meters">
+      <div><dt>Signal quality</dt>
+        <dd><span class="bars" id="q-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span id="q-text">–</span></dd></div>
+      <div><dt>Vibration now</dt>
+        <dd><span class="level" aria-hidden="true"><i id="level"></i></span>
+            <span id="level-text">–</span></dd></div>
+    </dl>
+
+    <div class="recent">
+      <h3>Last three plucks</h3>
+      <ol id="plucks"></ol>
+      <p class="median">Median <strong id="median">–</strong></p>
+      <div class="row">
+        <button type="button" id="save-btn">Save reading</button>
+        <button type="button" class="quiet" id="clear-btn">Clear</button>
+      </div>
+    </div>
+
+    <details class="setup" id="belt-setup">
+      <summary>Target and span for this belt</summary>
+      <p>The target is the frequency your printer's documentation gives for
+        its reference span. If your measured span differs, enter it and the
+        target is scaled to match (a longer span sounds lower).</p>
+      <div class="fields">
+        <label>Target at reference span, Hz <input id="f-target" type="number" step="0.5" min="20" max="400" inputmode="decimal"></label>
+        <label>Measured span, mm <input id="f-span" type="number" step="0.5" min="30" max="1000" inputmode="decimal"></label>
+        <button type="button" id="belt-apply">Apply</button>
+        <button type="button" class="quiet" id="belt-reset">Use defaults</button>
+      </div>
+    </details>
+  </section>
+
+  <div class="side">
+    <section aria-labelledby="routine-h">
+      <h2 id="routine-h">Routine</h2>
+      <p class="lede">Work up to the target in passes, moving the head between
+        each one so the tension evens out along the belt path.</p>
+      <ol class="routine">
+        <li>
+          <h3>Loosen both belts a little</h3>
+          <p>Only on the first pass. Slack enough to be clearly under the
+            first target, not so slack that the belts flap.</p>
+        </li>
+        <li>
+          <h3>Settle, park, motors off</h3>
+          <p id="cycle-text">The head sweeps across the bed to even out the
+            tension, parks at your saved position and the motors switch off,
+            which also quiets most fans.</p>
+          <p class="park-line" id="park-line"></p>
+          <div class="row">
+            <button type="button" class="primary" id="cycle-btn">Run this step</button>
+            <label class="check"><input type="checkbox" id="motors-off"> Motors off afterwards</label>
+          </div>
+          <details id="park-setup">
+            <summary>Parking position and single moves</summary>
+            <p>Park where the span you pluck measures your reference length
+              between pulley centres (150 mm on a Voron). Home, jog the
+              gantry from your usual interface, measure from the centre of
+              one idler to the centre of the next with a ruler or calipers,
+              then save the position here. It is kept for next time.</p>
+            <div class="fields">
+              <label>X <input id="p-x" type="number" step="0.5" inputmode="decimal"></label>
+              <label>Y <input id="p-y" type="number" step="0.5" inputmode="decimal"></label>
+              <label>Z (optional) <input id="p-z" type="number" step="0.5" inputmode="decimal"></label>
+              <button type="button" id="park-save">Save position</button>
+              <button type="button" class="quiet" id="park-current">Use current position</button>
+            </div>
+            <div class="row">
+              <button type="button" id="home-btn">Home</button>
+              <button type="button" id="park-btn">Park</button>
+              <button type="button" id="settle-btn">Settle move</button>
+              <button type="button" id="moff-btn">Motors off</button>
+            </div>
+          </details>
+        </li>
+        <li>
+          <h3 id="pass-h">Pluck and adjust</h3>
+          <p>Pluck the parked span, turn the tensioner a little, pluck again.
+            The two belts of a pair pull on each other, so go back and forth
+            until both read on target.</p>
+          <ul class="pair" id="pair"></ul>
+        </li>
+        <li>
+          <h3 id="next-h">Next pass</h3>
+          <p id="next-text"></p>
+          <div class="row">
+            <button type="button" id="next-btn">Go to next target</button>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="spec-h">
+      <h2 id="spec-h">Spectrum</h2>
+      <p class="legend" aria-hidden="true">
+        <span class="key key-sig"></span> vibration now
+        <span class="key key-held"></span> last pluck, held
+        <span class="key key-bg"></span> learned background
+        <span class="key key-band"></span> search range
+      </p>
+      <div class="chart" id="chart">
+        <canvas id="spectrum" aria-label="Live vibration spectrum"></canvas>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <table class="peaks">
+        <caption>Strongest peaks in the latest window</caption>
+        <thead><tr><th>Frequency</th><th>Level</th></tr></thead>
+        <tbody id="peaks"><tr><td colspan="2">Not listening</td></tr></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="cmp-h">
+      <h2 id="cmp-h">Saved readings</h2>
+      <p class="lede">Tension grows with the square of frequency, so the
+        figures in newtons are estimates for an ideal belt; trust the
+        comparison between belts more than the absolute value.</p>
+      <div class="scroll">
+        <table class="compare">
+          <thead><tr><th>Belt</th><th>Saved</th><th>From target</th><th class="bar-col"></th><th>Tension</th><th>Vs. pair</th></tr></thead>
+          <tbody id="compare"></tbody>
+        </table>
+      </div>
+      <div class="row"><button type="button" class="quiet" id="clear-saved">Clear saved readings</button></div>
+    </section>
+
+    <section class="diag-section" aria-labelledby="diag-h">
+      <details id="diag">
+        <summary><h2 id="diag-h">Diagnostics</h2></summary>
+        <p class="lede">Why a pluck was or was not counted. Each row is one
+          0.8 s analysis window.</p>
+        <dl class="stats" id="stats"></dl>
+        <div class="row">
+          <button type="button" id="recal-btn">Relearn background now</button>
+          <button type="button" id="capture-btn">Record 10 s of raw data</button>
+          <button type="button" class="quiet" id="diag-refresh">Refresh</button>
+        </div>
+        <ul class="captures" id="captures"></ul>
+        <h3>Detection thresholds</h3>
+        <div class="fields" id="det-fields"></div>
+        <div class="row">
+          <button type="button" id="det-apply">Apply thresholds</button>
+          <button type="button" class="quiet" id="det-reset">Back to configured values</button>
+        </div>
+        <h3>Recent windows</h3>
+        <label class="check"><input type="checkbox" id="diag-quiet"> Show quiet windows too</label>
+        <div class="scroll tall">
+          <table class="windows">
+            <thead><tr><th>Time</th><th>Result</th><th>Not counted because</th><th>Peak</th><th>Above noise</th><th>Prominence</th><th>Concentration</th><th>Width</th><th>X / Y / Z</th></tr></thead>
+            <tbody id="windows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 id="confirm-title">Move the printer?</h2>
+    <p id="confirm-text"></p>
+    <ol id="confirm-steps"></ol>
+    <p>Check that nothing is on the bed or in the way of the gantry.</p>
+    <div class="row">
+      <button value="ok" class="primary" id="confirm-ok">Move the printer</button>
+      <button value="cancel" class="quiet">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
